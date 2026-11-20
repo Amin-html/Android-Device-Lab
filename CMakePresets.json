@@ -1,0 +1,21 @@
+{
+  "version": 3,
+  "configurePresets": [
+    {
+      "name": "vs2022-x64",
+      "displayName": "VS 2022 x64",
+      "generator": "Visual Studio 18 2026",
+      "architecture": "x64",
+      "binaryDir": "${sourceDir}/build/vs2022",
+      "cacheVariables": { "CMAKE_PREFIX_PATH": "$env{ADL_QT_PREFIX}" }
+    }
+  ],
+  "buildPresets": [
+    { "name": "debug", "configurePreset": "vs2022-x64", "configuration": "Debug" },
+    { "name": "release", "configurePreset": "vs2022-x64", "configuration": "Release" }
+  ],
+  "testPresets": [
+    { "name": "debug", "configurePreset": "vs2022-x64", "configuration": "Debug",
+      "output": { "outputOnFailure": true } }
+  ]
+}

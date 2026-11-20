@@ -1,42 +1,52 @@
 cmake_minimum_required(VERSION 3.20)
-
-project(AndroidDeviceLab VERSION 1.0 LANGUAGES CXX)
+project(AndroidDeviceLab VERSION 1.0.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 set(CMAKE_AUTOUIC ON)
 
-# --- НАСТРОЙКА ЗАВИСИМОСТЕЙ (ВРЕМЕННО ОТКЛЮЧЕНО) ---
-# include(FetchContent)
-# FetchContent_Declare(spdlog ... )
-# FetchContent_Declare(nlohmann_json ... )
-# FetchContent_Declare(googletest ... )
-# FetchContent_MakeAvailable(spdlog nlohmann_json googletest)
+include(FetchContent)
+set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
+FetchContent_Declare(spdlog GIT_REPOSITORY https://github.com/gabime/spdlog.git GIT_TAG v1.14.1 GIT_SHALLOW TRUE)
+FetchContent_Declare(nlohmann_json URL https://github.com/nlohmann/json/releases/download/v3.11.3/json.tar.xz)
+FetchContent_Declare(googletest GIT_REPOSITORY https://github.com/google/googletest.git GIT_TAG v1.15.2 GIT_SHALLOW TRUE)
+FetchContent_MakeAvailable(spdlog nlohmann_json googletest)
 
-# --- НАСТРОЙКА Qt 6 ---
-set(CMAKE_PREFIX_PATH "C:/Qt/6.8.7/msvc2022_64") # <-- УБЕДИТЕСЬ, ЧТО ПУТЬ ВЕРНЫЙ!
-find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets)
+if(MSVC)
+    add_compile_options(/utf-8 /W4)
+endif()
 
-# --- СБОРКА ОСНОВНОГО ПРИЛОЖЕНИЯ ---
-add_executable(AndroidDeviceLab
-    src/main.cpp
+option(ADL_BUILD_GUI "Build the Qt GUI application" ON)
+
+# Ядро без GUI: его же линкуют приложение и тесты
+add_library(adl_core STATIC
     src/core/AppContext.cpp
     src/logging/Logger.cpp
 )
+target_include_directories(adl_core PUBLIC include)
+target_link_libraries(adl_core PUBLIC spdlog::spdlog nlohmann_json::nlohmann_json)
 
-target_include_directories(AndroidDeviceLab PRIVATE include)
+if(ADL_BUILD_GUI)
+    find_package(Qt6 6.5 REQUIRED COMPONENTS Core Gui Widgets)
 
-target_link_libraries(AndroidDeviceLab PRIVATE 
-    Qt6::Core 
-    Qt6::Gui 
-    Qt6::Widgets
-    # spdlog::spdlog
-    # nlohmann_json::nlohmann_json
-)
+    add_executable(AndroidDeviceLab src/main.cpp)
+    target_link_libraries(AndroidDeviceLab PRIVATE adl_core Qt6::Core Qt6::Gui Qt6::Widgets)
 
-# --- ТЕСТЫ (ВРЕМЕННО ОТКЛЮЧЕНЫ) ---
-# enable_testing()
-# add_executable(AndroidDeviceLabTests tests/main_test.cpp)
-# target_link_libraries(AndroidDeviceLabTests PRIVATE GTest::gtest_main)
+    if(WIN32)
+        get_target_property(_qmake Qt6::qmake IMPORTED_LOCATION)
+        get_filename_component(_qt_bin "${_qmake}" DIRECTORY)
+        find_program(WINDEPLOYQT windeployqt HINTS "${_qt_bin}")
+        if(WINDEPLOYQT)
+            add_custom_command(TARGET AndroidDeviceLab POST_BUILD
+                COMMAND "${WINDEPLOYQT}" --no-translations "$<TARGET_FILE:AndroidDeviceLab>")
+        endif()
+    endif()
+endif()
+enable_testing()
+add_executable(AndroidDeviceLabTests tests/main_test.cpp)
+target_link_libraries(AndroidDeviceLabTests PRIVATE adl_core GTest::gtest_main)
+include(GoogleTest)
+gtest_discover_tests(AndroidDeviceLabTests)

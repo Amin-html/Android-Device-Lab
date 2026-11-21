@@ -24,6 +24,7 @@ option(ADL_BUILD_GUI "Build the Qt GUI application" ON)
 # Ядро без GUI: его же линкуют приложение и тесты
 add_library(adl_core STATIC
     src/core/AppContext.cpp
+    src/core/ProcessRunner.cpp
     src/logging/Logger.cpp
 )
 target_include_directories(adl_core PUBLIC include)
@@ -46,7 +47,10 @@ if(ADL_BUILD_GUI)
     endif()
 endif()
 enable_testing()
-add_executable(AndroidDeviceLabTests tests/main_test.cpp)
+add_executable(AndroidDeviceLabTests
+    tests/main_test.cpp
+    tests/test_process_runner.cpp
+)
 target_link_libraries(AndroidDeviceLabTests PRIVATE adl_core GTest::gtest_main)
 include(GoogleTest)
 gtest_discover_tests(AndroidDeviceLabTests)

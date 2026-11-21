@@ -24,6 +24,7 @@ option(ADL_BUILD_GUI "Build the Qt GUI application" ON)
 add_library(adl_core STATIC
     src/core/AppContext.cpp
     src/core/ProcessRunner.cpp
+    src/adb/AdbClient.cpp
     src/adb/AdbLocator.cpp
     src/adb/AdbParsers.cpp
     src/logging/Logger.cpp
@@ -33,6 +34,15 @@ target_link_libraries(adl_core PUBLIC spdlog::spdlog nlohmann_json::nlohmann_jso
 if(WIN32)
     target_link_libraries(adl_core PRIVATE advapi32)
 endif()
+# Консольная утилита проверки ADB (без Qt)
+add_executable(AndroidDeviceLabTests
+    tests/main_test.cpp
+    tests/test_process_runner.cpp
+    tests/test_adb_parsers.cpp
+    tests/test_adb_locator.cpp
+    tests/test_adb_client.cpp
+)
+target_link_libraries(adl_probe PRIVATE adl_core)
 
 # GUI (требует Qt 6)
 if(ADL_BUILD_GUI)

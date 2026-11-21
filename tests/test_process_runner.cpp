@@ -69,7 +69,7 @@ TEST(ProcessRunner, LargeOutputIsDrainedAndTruncated) {
     opt.maxOutputBytes = 1024;
     opt.timeout = std::chrono::seconds(30);
     const auto r = RunProcess(System32(L"cmd.exe"),
-                              {"/c", "dir", "/s", System32(L"").string()}, opt);
+                              {"/c", "type", System32(L"drivers\\etc\\services").string()}, opt);
     EXPECT_EQ(r.error, ProcessError::None);
     EXPECT_LE(r.stdoutText.size(), 1024u);
     EXPECT_TRUE(r.outputTruncated);

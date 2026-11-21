@@ -25,15 +25,25 @@ option(ADL_BUILD_GUI "Build the Qt GUI application" ON)
 add_library(adl_core STATIC
     src/core/AppContext.cpp
     src/core/ProcessRunner.cpp
+    src/adb/AdbLocator.cpp
+    src/adb/AdbParsers.cpp
     src/logging/Logger.cpp
 )
 target_include_directories(adl_core PUBLIC include)
 target_link_libraries(adl_core PUBLIC spdlog::spdlog nlohmann_json::nlohmann_json)
+if(WIN32)
+    target_link_libraries(adl_core PRIVATE advapi32)
+endif()
 
 if(ADL_BUILD_GUI)
     find_package(Qt6 6.5 REQUIRED COMPONENTS Core Gui Widgets)
 
-    add_executable(AndroidDeviceLab src/main.cpp)
+add_executable(AndroidDeviceLabTests
+    tests/main_test.cpp
+    tests/test_process_runner.cpp
+    tests/test_adb_parsers.cpp
+    tests/test_adb_locator.cpp
+)
     target_link_libraries(AndroidDeviceLab PRIVATE adl_core Qt6::Core Qt6::Gui Qt6::Widgets)
 
     if(WIN32)

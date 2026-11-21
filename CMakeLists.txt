@@ -4,14 +4,13 @@ project(AndroidDeviceLab VERSION 1.0.0 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
-set(CMAKE_AUTOMOC ON)
-set(CMAKE_AUTORCC ON)
-set(CMAKE_AUTOUIC ON)
 
 include(FetchContent)
 set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
 FetchContent_Declare(spdlog GIT_REPOSITORY https://github.com/gabime/spdlog.git GIT_TAG v1.14.1 GIT_SHALLOW TRUE)
-FetchContent_Declare(nlohmann_json URL https://github.com/nlohmann/json/releases/download/v3.11.3/json.tar.xz)
+FetchContent_Declare(nlohmann_json
+    URL https://github.com/nlohmann/json/releases/download/v3.11.3/json.tar.xz
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
 FetchContent_Declare(googletest GIT_REPOSITORY https://github.com/google/googletest.git GIT_TAG v1.15.2 GIT_SHALLOW TRUE)
 FetchContent_MakeAvailable(spdlog nlohmann_json googletest)
 
@@ -35,16 +34,13 @@ if(WIN32)
     target_link_libraries(adl_core PRIVATE advapi32)
 endif()
 
+# GUI (требует Qt 6)
 if(ADL_BUILD_GUI)
     find_package(Qt6 6.5 REQUIRED COMPONENTS Core Gui Widgets)
 
-add_executable(AndroidDeviceLabTests
-    tests/main_test.cpp
-    tests/test_process_runner.cpp
-    tests/test_adb_parsers.cpp
-    tests/test_adb_locator.cpp
-)
+    add_executable(AndroidDeviceLab src/main.cpp)
     target_link_libraries(AndroidDeviceLab PRIVATE adl_core Qt6::Core Qt6::Gui Qt6::Widgets)
+    set_target_properties(AndroidDeviceLab PROPERTIES AUTOMOC ON AUTORCC ON AUTOUIC ON)
 
     if(WIN32)
         get_target_property(_qmake Qt6::qmake IMPORTED_LOCATION)
@@ -56,10 +52,14 @@ add_executable(AndroidDeviceLabTests
         endif()
     endif()
 endif()
+
+# Тесты
 enable_testing()
 add_executable(AndroidDeviceLabTests
     tests/main_test.cpp
     tests/test_process_runner.cpp
+    tests/test_adb_parsers.cpp
+    tests/test_adb_locator.cpp
 )
 target_link_libraries(AndroidDeviceLabTests PRIVATE adl_core GTest::gtest_main)
 include(GoogleTest)

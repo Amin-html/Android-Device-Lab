@@ -1,5 +1,6 @@
 #include "emulator/EmulatorManager.h"
 
+#include <thread>
 #include <utility>
 
 #include "logging/Logger.h"
@@ -44,6 +45,22 @@ bool IsNameChar(char c) {
            c == '_' || c == '-' || c == '.';
 }
 
+template <typename Predicate>
+bool PollUntil(const WaitOptions& wait, Predicate done) {
+    const auto deadline = std::chrono::steady_clock::now() + wait.timeout;
+    for (;;) {
+        if (done()) {
+            return true;
+        }
+        if (std::chrono::steady_clock::now() >= deadline) {
+            return false;
+        }
+        if (wait.pollInterval > std::chrono::milliseconds::zero()) {
+            std::this_thread::sleep_for(wait.pollInterval);
+        }
+    }
+}
+
 }  // namespace
 
 bool IsValidInstanceName(std::string_view name) {
@@ -59,9 +76,10 @@ bool IsValidInstanceName(std::string_view name) {
 }
 
 EmulatorManager::EmulatorManager(BluestacksInstall install, VmCommandRunner runner,
-                                 std::chrono::milliseconds timeout)
+                                 DetachedStarter starter, std::chrono::milliseconds timeout)
     : m_install(std::move(install)),
       m_runner(runner ? std::move(runner) : VmCommandRunner(&core::RunProcess)),
+      m_starter(starter ? std::move(starter) : DetachedStarter(&core::StartDetached)),
       m_timeout(timeout) {}
 
 core::ProcessResult EmulatorManager::Run(const std::vector<std::string>& args) const {
@@ -73,8 +91,7 @@ core::ProcessResult EmulatorManager::Run(const std::vector<std::string>& args) c
     }
     core::ProcessOptions options;
     options.timeout = m_timeout;
-    const auto logger = logging::GetLogger();
-    logger->debug("BstkVMMgr {}", args.empty() ? std::string() : args.front());
+    logging::GetLogger()->debug("BstkVMMgr {}", args.empty() ? std::string() : args.front());
     return m_runner(m_install.vmManagerExe, args, options);
 }
 
@@ -131,6 +148,85 @@ EmulatorResult<InstanceInfo> EmulatorManager::GetInstance(const std::string& nam
     }
     out.value = std::move(instance);
     return out;
+}
+
+EmulatorResult<StartResult> EmulatorManager::StartInstance(const std::string& name,
+                                                           const WaitOptions& wait) const {
+    EmulatorResult<StartResult> out;
+    auto current = QueryInstance(name);
+    if (!current.error.empty()) {
+        out.error = current.error;
+        return out;
+    }
+    if (current.running) {
+        StartResult result;
+        result.instance = std::move(current);
+        result.alreadyRunning = true;
+        out.value = std::move(result);
+        return out;
+    }
+    if (m_install.playerExe.empty()) {
+        out.error = "HD-Player.exe path is not set";
+        return out;
+    }
+
+    const auto logger = logging::GetLogger();
+    logger->info("Starting BlueStacks instance {}", name);
+    const auto launched = m_starter(m_install.playerExe, {"--instance", name}, m_install.installDir);
+    if (!launched.ok) {
+        out.error = "failed to start HD-Player.exe: " + launched.error;
+        return out;
+    }
+
+    InstanceInfo latest = current;
+    const bool reached = PollUntil(wait, [&] {
+        latest = QueryInstance(name);
+        return latest.error.empty() && latest.running;
+    });
+    if (!reached) {
+        out.error = "HD-Player.exe was started (pid " + std::to_string(launched.pid) +
+                    ") but the VM did not reach the 'running' state within " +
+                    std::to_string(wait.timeout.count()) + " ms";
+        return out;
+    }
+    StartResult result;
+    result.instance = std::move(latest);
+    out.value = std::move(result);
+    return out;
+}
+
+EmulatorStatus EmulatorManager::StopInstance(const std::string& name, StopMode mode,
+                                             const WaitOptions& wait) const {
+    const auto current = QueryInstance(name);
+    if (!current.error.empty()) {
+        return EmulatorStatus::Failure(current.error);
+    }
+    if (!current.running) {
+        return EmulatorStatus::Success();  // уже остановлен
+    }
+
+    const char* action = (mode == StopMode::Force) ? "poweroff" : "acpipowerbutton";
+    logging::GetLogger()->info("Stopping BlueStacks instance {} ({})", name, action);
+    const auto r = Run({"controlvm", name, action});
+    if (!r.Ok()) {
+        return EmulatorStatus::Failure(Describe(r));
+    }
+
+    const bool stopped = PollUntil(wait, [&] {
+        const auto state = QueryInstance(name);
+        return state.error.empty() && !state.running;
+    });
+    if (!stopped) {
+        std::string message = "the instance is still running after " +
+                              std::to_string(wait.timeout.count()) + " ms";
+        if (mode == StopMode::Graceful) {
+            message +=
+                "; the guest may have ignored the ACPI power button (use the force option to "
+                "power off, unsaved data may be lost)";
+        }
+        return EmulatorStatus::Failure(message);
+    }
+    return EmulatorStatus::Success();
 }
 
 }  // namespace adl::emulator

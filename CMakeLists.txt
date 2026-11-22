@@ -20,9 +20,10 @@ endif()
 
 option(ADL_BUILD_GUI "Build the Qt GUI application" ON)
 
-# Ядро без GUI: его же линкуют приложение, тесты и утилита проверки
+# Ядро без GUI: его же линкуют приложение, тесты и утилиты проверки
 add_library(adl_core STATIC
     src/core/AppContext.cpp
+    src/core/ProcessLauncher.cpp
     src/core/ProcessRunner.cpp
     src/adb/AdbClient.cpp
     src/adb/AdbLocator.cpp
@@ -38,7 +39,7 @@ if(WIN32)
     target_link_libraries(adl_core PRIVATE advapi32)
 endif()
 
-# Консольная утилита проверки ADB (без Qt)
+# Консольные утилиты проверки (без Qt)
 add_executable(adl_probe tools/adl_probe.cpp)
 target_link_libraries(adl_probe PRIVATE adl_core)
 add_executable(adl_emulator_probe tools/adl_emulator_probe.cpp)
@@ -68,10 +69,12 @@ enable_testing()
 add_executable(AndroidDeviceLabTests
     tests/main_test.cpp
     tests/test_process_runner.cpp
+    tests/test_process_launcher.cpp
     tests/test_adb_parsers.cpp
     tests/test_adb_locator.cpp
     tests/test_adb_client.cpp
     tests/test_emulator.cpp
+    tests/test_emulator_control.cpp
 )
 target_link_libraries(AndroidDeviceLabTests PRIVATE adl_core GTest::gtest_main)
 include(GoogleTest)

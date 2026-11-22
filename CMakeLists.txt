@@ -28,6 +28,9 @@ add_library(adl_core STATIC
     src/adb/AdbLocator.cpp
     src/adb/AdbParsers.cpp
     src/logging/Logger.cpp
+    src/emulator/BluestacksInstall.cpp
+    src/emulator/EmulatorManager.cpp
+    src/emulator/VmInfoParsers.cpp
 )
 target_include_directories(adl_core PUBLIC include)
 target_link_libraries(adl_core PUBLIC spdlog::spdlog nlohmann_json::nlohmann_json)
@@ -38,6 +41,8 @@ endif()
 # Консольная утилита проверки ADB (без Qt)
 add_executable(adl_probe tools/adl_probe.cpp)
 target_link_libraries(adl_probe PRIVATE adl_core)
+add_executable(adl_emulator_probe tools/adl_emulator_probe.cpp)
+target_link_libraries(adl_emulator_probe PRIVATE adl_core)
 
 # GUI (требует Qt 6)
 if(ADL_BUILD_GUI)
@@ -66,6 +71,7 @@ add_executable(AndroidDeviceLabTests
     tests/test_adb_parsers.cpp
     tests/test_adb_locator.cpp
     tests/test_adb_client.cpp
+    tests/test_emulator.cpp
 )
 target_link_libraries(AndroidDeviceLabTests PRIVATE adl_core GTest::gtest_main)
 include(GoogleTest)

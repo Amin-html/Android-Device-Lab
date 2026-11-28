@@ -11,3 +11,5 @@ build*/
 out/
 logs/
 CMakeUserPresets.json
+
+config/backups/

@@ -32,6 +32,9 @@ add_library(adl_core STATIC
     src/emulator/BluestacksInstall.cpp
     src/emulator/EmulatorManager.cpp
     src/emulator/VmInfoParsers.cpp
+    src/settings/BluestacksConf.cpp
+    src/diagnostics/AppCache.cpp
+    src/diagnostics/Diagnostics.cpp
 )
 target_include_directories(adl_core PUBLIC include)
 target_link_libraries(adl_core PUBLIC spdlog::spdlog nlohmann_json::nlohmann_json)
@@ -44,6 +47,8 @@ add_executable(adl_probe tools/adl_probe.cpp)
 target_link_libraries(adl_probe PRIVATE adl_core)
 add_executable(adl_emulator_probe tools/adl_emulator_probe.cpp)
 target_link_libraries(adl_emulator_probe PRIVATE adl_core)
+add_executable(adl_diag tools/adl_diag.cpp)
+target_link_libraries(adl_diag PRIVATE adl_core)
 
 # GUI (требует Qt 6)
 if(ADL_BUILD_GUI)
@@ -75,6 +80,8 @@ add_executable(AndroidDeviceLabTests
     tests/test_adb_client.cpp
     tests/test_emulator.cpp
     tests/test_emulator_control.cpp
+    tests/test_settings_conf.cpp
+    tests/test_diagnostics.cpp
 )
 target_link_libraries(AndroidDeviceLabTests PRIVATE adl_core GTest::gtest_main)
 include(GoogleTest)

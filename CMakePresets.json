@@ -8,14 +8,26 @@
       "architecture": "x64",
       "binaryDir": "${sourceDir}/build/vs2022",
       "cacheVariables": { "CMAKE_PREFIX_PATH": "$env{ADL_QT_PREFIX}" }
+    },
+    {
+      "name": "portable",
+      "displayName": "Portable CLI (static CRT)",
+      "inherits": "vs2022-x64",
+      "binaryDir": "${sourceDir}/build/portable",
+      "cacheVariables": { "ADL_STATIC_CRT": "ON", "ADL_BUILD_GUI": "OFF" }
     }
   ],
   "buildPresets": [
     { "name": "debug", "configurePreset": "vs2022-x64", "configuration": "Debug" },
-    { "name": "release", "configurePreset": "vs2022-x64", "configuration": "Release" }
+    { "name": "release", "configurePreset": "vs2022-x64", "configuration": "Release" },
+    { "name": "portable-release", "configurePreset": "portable", "configuration": "Release" }
   ],
   "testPresets": [
     { "name": "debug", "configurePreset": "vs2022-x64", "configuration": "Debug",
+      "output": { "outputOnFailure": true } },
+    { "name": "release", "configurePreset": "vs2022-x64", "configuration": "Release",
+      "output": { "outputOnFailure": true } },
+    { "name": "portable-release", "configurePreset": "portable", "configuration": "Release",
       "output": { "outputOnFailure": true } }
   ]
 }

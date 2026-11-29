@@ -13,3 +13,4 @@ logs/
 CMakeUserPresets.json
 
 config/backups/
+dist/

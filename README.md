@@ -1,22 +1,31 @@
 # Android Device Lab
 
-Windows desktop toolkit for inspecting and controlling BlueStacks 5 and ADB.
-The core is a C++20 library with no GUI dependency; the Qt GUI is not built yet.
+Windows toolkit for inspecting and controlling BlueStacks 5 and its ADB.
+The core is a C++20 library without GUI dependencies; the Qt GUI is not built yet.
 
-## Implemented (core library, covered by unit tests)
+## What works (covered by unit tests, checked on BlueStacks 5.22.285.1013)
 - Safe process runner (no shell, timeouts, exit codes, output limits) and detached launcher
-- ADB locator (config, BlueStacks `HD-Adb.exe` via registry, Android SDK, PATH)
-- ADB client: devices, connect, getprop-based device info, packages, app launch
-- BlueStacks detection (registry), instance listing and VM settings through `BstkVMMgr`
-- Instance start (`HD-Player.exe --instance <name>`) and stop (ACPI power button, optional force)
+- ADB locator and client (BlueStacks `HD-Adb.exe`, Android SDK, PATH); `getprop`-based device info
+- BlueStacks detection (registry), instances and VM settings via `BstkVMMgr`, ADB port from VM port forwarding
+- Instance start/stop (`HD-Player.exe --instance <name>`, `controlvm`)
+- Diagnostics report: every value is labelled with its source; unavailable values are shown as unavailable
+- Settings: read current values, validate requested changes, verified backups of BlueStacks config files
+  (it never edits BlueStacks files)
+- Game launcher: app list from the BlueStacks app cache, Free Fire lookup (`com.dts.freefireth`,
+  `com.dts.freefiremax`), launch through `HD-Player.exe --instance <name> --cmd launchAppWithBsx --package <pkg>`
+- Performance monitor: host/emulator CPU and RAM, emulator GPU (Windows counters)
 
 ## Known limitations
-- With BlueStacks 5.22 and its bundled ADB 1.0.36, `adb shell` answers `getprop` but commands
-  such as `wm`, `cat`, `pm` and `ls` fail with `error: closed`. Missing values are reported as
-  unavailable; they are never invented.
-- Start/stop were written against BlueStacks documentation found online and still need
-  verification on each BlueStacks version.
-- Not implemented yet: Qt GUI, settings editor, game launcher, performance monitor.
+- The bundled ADB (1.0.36) answers `getprop` but closes the connection for `wm`, `cat`, `pm`, `ls`.
+  Values that need them are reported as unavailable. App state/stop is not implemented for that reason.
+- ACPI power-button stop did not stop the VM in tests; the tool reports this and does not escalate unless asked.
+- FPS and hardware temperature are not available (no supported source).
+- Not implemented yet: Qt GUI, writing settings to BlueStacks.
+- Games may treat an emulator differently; this project does not modify games or bypass any protection.
+
+## Command-line tools (build/…/Debug or the portable package `bin\`)
+`adl_probe` (ADB), `adl_emulator_probe` (instances; `start`/`stop` need `--yes`), `adl_diag` (diagnostics),
+`adl_settings` (`show`, `plan [--backup]`), `adl_apps` (`list`, `freefire`, `launch <pkg> --yes`), `adl_perf`.
 
 ## Build
 Requires CMake 3.20+, a recent Visual Studio (MSVC) and Git (dependencies are fetched).
@@ -25,5 +34,8 @@ Requires CMake 3.20+, a recent Visual Studio (MSVC) and Git (dependencies are fe
     cmake --build --preset debug
     ctest --preset debug --output-on-failure
 
-Command-line probes: `build\vs2022\Debug\adl_probe.exe` (ADB) and
-`adl_emulator_probe.exe` (instances; `start`/`stop` need `--yes`).
+The GUI needs Qt 6 (MSVC 2022 64-bit): set `ADL_QT_PREFIX` to the Qt directory and omit `-DADL_BUILD_GUI=OFF`.
+
+## Portable package (command-line tools, static runtime)
+
+    powershell -ExecutionPolicy Bypass -File scripts\make-portable.ps1

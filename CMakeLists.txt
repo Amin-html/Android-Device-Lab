@@ -6,12 +6,18 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 include(FetchContent)
-set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
-FetchContent_Declare(spdlog GIT_REPOSITORY https://github.com/gabime/spdlog.git GIT_TAG v1.14.1 GIT_SHALLOW TRUE)
+option(ADL_STATIC_CRT "Link the MSVC runtime statically (portable CLI build; not for the Qt GUI)" OFF)
+if(MSVC AND ADL_STATIC_CRT)
+    set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+    set(gtest_force_shared_crt OFF CACHE BOOL "" FORCE)
+else()
+    set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
+endif()
+FetchContent_Declare(spdlog GIT_REPOSITORY https://github.com GIT_TAG v1.14.1 GIT_SHALLOW TRUE)
 FetchContent_Declare(nlohmann_json
-    URL https://github.com/nlohmann/json/releases/download/v3.11.3/json.tar.xz
+    URL https://github.com
     DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
-FetchContent_Declare(googletest GIT_REPOSITORY https://github.com/google/googletest.git GIT_TAG v1.15.2 GIT_SHALLOW TRUE)
+FetchContent_Declare(googletest GIT_REPOSITORY https://github.com GIT_TAG v1.15.2 GIT_SHALLOW TRUE)
 FetchContent_MakeAvailable(spdlog nlohmann_json googletest)
 
 if(MSVC)
@@ -99,3 +105,11 @@ add_executable(AndroidDeviceLabTests
 target_link_libraries(AndroidDeviceLabTests PRIVATE adl_core GTest::gtest_main)
 include(GoogleTest)
 gtest_discover_tests(AndroidDeviceLabTests)
+
+# Установка / portable-пакет
+install(TARGETS adl_probe adl_emulator_probe adl_diag adl_settings adl_apps adl_perf
+        RUNTIME DESTINATION bin)
+if(ADL_BUILD_GUI)
+    install(TARGETS AndroidDeviceLab RUNTIME DESTINATION .)
+endif()
+install(FILES README.md DESTINATION .)

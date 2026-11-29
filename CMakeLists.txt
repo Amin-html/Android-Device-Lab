@@ -38,11 +38,12 @@ add_library(adl_core STATIC
     src/diagnostics/AppCache.cpp
     src/diagnostics/Diagnostics.cpp
     src/launcher/GameLauncher.cpp
+    src/performance/PerformanceMonitor.cpp
 )
 target_include_directories(adl_core PUBLIC include)
 target_link_libraries(adl_core PUBLIC spdlog::spdlog nlohmann_json::nlohmann_json)
 if(WIN32)
-    target_link_libraries(adl_core PRIVATE advapi32)
+    target_link_libraries(adl_core PRIVATE advapi32 psapi pdh)
 endif()
 
 # Консольные утилиты проверки (без Qt)
@@ -56,6 +57,8 @@ add_executable(adl_settings tools/adl_settings.cpp)
 target_link_libraries(adl_settings PRIVATE adl_core)
 add_executable(adl_apps tools/adl_apps.cpp)
 target_link_libraries(adl_apps PRIVATE adl_core)
+add_executable(adl_perf tools/adl_perf.cpp)
+target_link_libraries(adl_perf PRIVATE adl_core)
 
 # GUI (требует Qt 6)
 if(ADL_BUILD_GUI)
@@ -91,6 +94,7 @@ add_executable(AndroidDeviceLabTests
     tests/test_diagnostics.cpp
     tests/test_emulator_settings.cpp
     tests/test_launcher.cpp
+    tests/test_performance.cpp
 )
 target_link_libraries(AndroidDeviceLabTests PRIVATE adl_core GTest::gtest_main)
 include(GoogleTest)

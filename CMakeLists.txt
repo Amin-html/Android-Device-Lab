@@ -37,6 +37,7 @@ add_library(adl_core STATIC
     src/settings/EmulatorSettings.cpp
     src/diagnostics/AppCache.cpp
     src/diagnostics/Diagnostics.cpp
+    src/launcher/GameLauncher.cpp
 )
 target_include_directories(adl_core PUBLIC include)
 target_link_libraries(adl_core PUBLIC spdlog::spdlog nlohmann_json::nlohmann_json)
@@ -53,6 +54,8 @@ add_executable(adl_diag tools/adl_diag.cpp)
 target_link_libraries(adl_diag PRIVATE adl_core)
 add_executable(adl_settings tools/adl_settings.cpp)
 target_link_libraries(adl_settings PRIVATE adl_core)
+add_executable(adl_apps tools/adl_apps.cpp)
+target_link_libraries(adl_apps PRIVATE adl_core)
 
 # GUI (требует Qt 6)
 if(ADL_BUILD_GUI)
@@ -87,6 +90,7 @@ add_executable(AndroidDeviceLabTests
     tests/test_settings_conf.cpp
     tests/test_diagnostics.cpp
     tests/test_emulator_settings.cpp
+    tests/test_launcher.cpp
 )
 target_link_libraries(AndroidDeviceLabTests PRIVATE adl_core GTest::gtest_main)
 include(GoogleTest)

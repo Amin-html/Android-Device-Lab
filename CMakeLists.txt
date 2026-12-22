@@ -13,11 +13,12 @@ if(MSVC AND ADL_STATIC_CRT)
 else()
     set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
 endif()
-FetchContent_Declare(spdlog GIT_REPOSITORY https://github.com GIT_TAG v1.14.1 GIT_SHALLOW TRUE)
+FetchContent_Declare(spdlog GIT_REPOSITORY https://github.com/gabime/spdlog.git GIT_TAG v1.14.1 GIT_SHALLOW TRUE)
 FetchContent_Declare(nlohmann_json
-    URL https://github.com
+    URL https://github.com/nlohmann/json/releases/download/v3.11.3/json.tar.xz
     DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
-FetchContent_Declare(googletest GIT_REPOSITORY https://github.com GIT_TAG v1.15.2 GIT_SHALLOW TRUE)
+FetchContent_Declare(googletest GIT_REPOSITORY https://github.com/google/googletest.git GIT_TAG v1.15.2 GIT_SHALLOW TRUE)
+set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(spdlog nlohmann_json googletest)
 
 if(MSVC)

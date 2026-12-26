@@ -29,6 +29,7 @@ option(ADL_BUILD_GUI "Build the Qt GUI application" ON)
 
 # Ядро без GUI: его же линкуют приложение, тесты и утилиты проверки
 add_library(adl_core STATIC
+    src/core/AppConfig.cpp
     src/core/AppContext.cpp
     src/core/ProcessLauncher.cpp
     src/core/ProcessRunner.cpp
@@ -39,6 +40,7 @@ add_library(adl_core STATIC
     src/emulator/BluestacksInstall.cpp
     src/emulator/EmulatorManager.cpp
     src/emulator/VmInfoParsers.cpp
+    src/settings/AndroidDisplay.cpp
     src/settings/BluestacksConf.cpp
     src/settings/ConfigBackup.cpp
     src/settings/EmulatorSettings.cpp
@@ -69,10 +71,11 @@ target_link_libraries(adl_perf PRIVATE adl_core)
 
 # GUI (требует Qt 6)
 if(ADL_BUILD_GUI)
-    find_package(Qt6 6.5 REQUIRED COMPONENTS Core Gui Widgets)
+    find_package(Qt6 6.4 REQUIRED COMPONENTS Core Gui Widgets Concurrent)
 
-    add_executable(AndroidDeviceLab src/main.cpp)
-    target_link_libraries(AndroidDeviceLab PRIVATE adl_core Qt6::Core Qt6::Gui Qt6::Widgets)
+    add_executable(AndroidDeviceLab WIN32 src/main.cpp src/gui/Backend.cpp src/gui/MainWindow.cpp)
+    target_include_directories(AndroidDeviceLab PRIVATE src)
+    target_link_libraries(AndroidDeviceLab PRIVATE adl_core Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Concurrent)
     set_target_properties(AndroidDeviceLab PROPERTIES AUTOMOC ON AUTORCC ON AUTOUIC ON)
 
     if(WIN32)
@@ -102,6 +105,8 @@ add_executable(AndroidDeviceLabTests
     tests/test_emulator_settings.cpp
     tests/test_launcher.cpp
     tests/test_performance.cpp
+    tests/test_app_config.cpp
+    tests/test_android_display.cpp
 )
 target_link_libraries(AndroidDeviceLabTests PRIVATE adl_core GTest::gtest_main)
 include(GoogleTest)

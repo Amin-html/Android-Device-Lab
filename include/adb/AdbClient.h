@@ -66,7 +66,20 @@ public:
                                                      bool thirdPartyOnly = false) const;
     AdbStatus LaunchApp(const std::string& serial, const std::string& packageName) const;
 
+    // Состояние и остановка приложения (pidof / am force-stop).
+    AdbResult<bool> IsAppRunning(const std::string& serial, const std::string& packageName) const;
+    AdbStatus ForceStopApp(const std::string& serial, const std::string& packageName) const;
+
+    // Экран Android: штатные команды wm и settings. Сырой вывод нужен для резервной копии.
+    AdbResult<std::string> WmSizeRaw(const std::string& serial) const;
+    AdbResult<std::string> WmDensityRaw(const std::string& serial) const;
+    AdbResult<std::string> GetSystemSetting(const std::string& serial, const std::string& key) const;
+    AdbStatus PutSystemSetting(const std::string& serial, const std::string& key, int value) const;
+    AdbStatus SetDisplaySize(const std::string& serial, std::optional<ScreenSize> size) const;  // пусто = reset
+    AdbStatus SetDensity(const std::string& serial, std::optional<int> dpi) const;             // пусто = reset
+
 private:
+    AdbStatus RunQuiet(const std::string& serial, const std::vector<std::string>& command) const;
     core::ProcessResult Run(const std::vector<std::string>& args,
                             std::chrono::milliseconds timeout) const;
     AdbResult<std::string> RunText(const std::vector<std::string>& args,

@@ -361,4 +361,89 @@ AdbStatus AdbClient::LaunchApp(const std::string& serial, const std::string& pac
     return AdbStatus::Success();
 }
 
+AdbResult<bool> AdbClient::IsAppRunning(const std::string& serial,
+                                        const std::string& packageName) const {
+    AdbResult<bool> out;
+    if (!IsValidSerial(serial) || !IsValidPackageName(packageName)) {
+        out.error = "invalid serial or package name";
+        return out;
+    }
+    const auto r = Run({"-s", serial, "shell", "pidof", packageName}, m_timeout);
+    const bool silent = Trim(r.stdoutText).empty() && Trim(r.stderrText).empty();
+    // pidof возвращает 1 без вывода, если процесса нет.
+    if (r.error == core::ProcessError::None && silent && r.exitCode <= 1) {
+        out.value = false;
+    } else if (r.Ok() && Trim(r.stdoutText).find_first_not_of("0123456789 ") == std::string::npos) {
+        out.value = true;
+    } else {
+        out.error = Describe(r);
+    }
+    return out;
+}
+
+// Команды, которые при успехе ничего не печатают: любой вывод считается ошибкой.
+AdbStatus AdbClient::RunQuiet(const std::string& serial,
+                              const std::vector<std::string>& command) const {
+    const auto r = Shell(serial, command);
+    if (!r.Ok()) {
+        return AdbStatus::Failure(r.error);
+    }
+    const std::string text = Trim(*r.value);
+    return text.empty() ? AdbStatus::Success() : AdbStatus::Failure(Truncate(text));
+}
+
+AdbStatus AdbClient::ForceStopApp(const std::string& serial, const std::string& packageName) const {
+    if (!IsValidPackageName(packageName)) {
+        return AdbStatus::Failure("invalid package name");
+    }
+    return RunQuiet(serial, {"am", "force-stop", packageName});
+}
+
+AdbResult<std::string> AdbClient::WmSizeRaw(const std::string& serial) const {
+    return Shell(serial, {"wm", "size"});
+}
+
+AdbResult<std::string> AdbClient::WmDensityRaw(const std::string& serial) const {
+    return Shell(serial, {"wm", "density"});
+}
+
+AdbResult<std::string> AdbClient::GetSystemSetting(const std::string& serial,
+                                                   const std::string& key) const {
+    if (!IsValidPropName(key)) {
+        AdbResult<std::string> r;
+        r.error = "invalid setting name";
+        return r;
+    }
+    auto r = Shell(serial, {"settings", "get", "system", key});
+    if (r.Ok()) {
+        r.value = Trim(*r.value);
+    }
+    return r;
+}
+
+AdbStatus AdbClient::PutSystemSetting(const std::string& serial, const std::string& key,
+                                      int value) const {
+    if (!IsValidPropName(key)) {
+        return AdbStatus::Failure("invalid setting name");
+    }
+    return RunQuiet(serial, {"settings", "put", "system", key, std::to_string(value)});
+}
+
+AdbStatus AdbClient::SetDisplaySize(const std::string& serial,
+                                    std::optional<ScreenSize> size) const {
+    if (size && (size->width <= 0 || size->height <= 0)) {
+        return AdbStatus::Failure("invalid screen size");
+    }
+    const std::string arg =
+        size ? std::to_string(size->width) + "x" + std::to_string(size->height) : "reset";
+    return RunQuiet(serial, {"wm", "size", arg});
+}
+
+AdbStatus AdbClient::SetDensity(const std::string& serial, std::optional<int> dpi) const {
+    if (dpi && *dpi <= 0) {
+        return AdbStatus::Failure("invalid density");
+    }
+    return RunQuiet(serial, {"wm", "density", dpi ? std::to_string(*dpi) : "reset"});
+}
+
 }  // namespace adl::adb
